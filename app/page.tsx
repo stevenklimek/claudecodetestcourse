@@ -1,65 +1,189 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import {
+  questions,
+  calculateResult,
+  type Personality,
+  type PersonalityResult,
+} from "./quizData";
+
+type QuizState = "start" | "quiz" | "result";
+
+function StartScreen({ onStart }: { onStart: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen px-6 text-center">
+      <div className="max-w-xl">
+        <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
+          What&apos;s Your{" "}
+          <span className="text-[var(--accent)]">Coffee Personality</span>?
+        </h1>
+        <p className="text-lg md:text-xl text-gray-400 mb-10 leading-relaxed">
+          Answer 6 quick questions and discover which coffee matches your vibe.
+        </p>
+        <button
+          onClick={onStart}
+          className="px-8 py-4 bg-[var(--accent)] text-black font-semibold text-lg rounded-lg
+                     hover:bg-[var(--accent-hover)] transition-all duration-200
+                     hover:scale-105 active:scale-95"
+        >
+          Start Quiz
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ProgressBar({
+  current,
+  total,
+}: {
+  current: number;
+  total: number;
+}) {
+  const progress = ((current + 1) / total) * 100;
+
+  return (
+    <div className="w-full max-w-2xl mb-8">
+      <div className="flex justify-between text-sm text-gray-400 mb-2">
+        <span>Question {current + 1} of {total}</span>
+        <span>{Math.round(progress)}%</span>
+      </div>
+      <div className="h-2 bg-[var(--card-border)] rounded-full overflow-hidden">
+        <div
+          className="h-full bg-[var(--accent)] transition-all duration-300 ease-out"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function QuestionCard({
+  question,
+  questionIndex,
+  onAnswer,
+}: {
+  question: (typeof questions)[0];
+  questionIndex: number;
+  onAnswer: (personality: Personality) => void;
+}) {
+  return (
+    <div className="w-full max-w-2xl">
+      <h2 className="text-2xl md:text-3xl font-bold mb-8 text-center">
+        {question.question}
+      </h2>
+      <div className="grid gap-3">
+        {question.answers.map((answer, index) => (
+          <button
+            key={index}
+            onClick={() => onAnswer(answer.personality)}
+            className="flex items-center gap-4 p-4 bg-[var(--card-bg)] border border-[var(--card-border)]
+                       rounded-lg text-left transition-all duration-200
+                       hover:border-[var(--accent)] hover:bg-[var(--card-border)]
+                       active:scale-[0.98]"
+          >
+            <span className="text-2xl">{answer.icon}</span>
+            <span className="text-lg">{answer.text}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ResultCard({
+  result,
+  onRestart,
+}: {
+  result: PersonalityResult;
+  onRestart: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen px-6 text-center">
+      <div className="max-w-xl">
+        <p className="text-[var(--accent)] font-semibold mb-2 text-lg">
+          Your Coffee Personality
+        </p>
+        <h1 className="text-4xl md:text-5xl font-bold mb-4">{result.name}</h1>
+        <p className="text-xl text-gray-400 mb-8 italic">&quot;{result.tagline}&quot;</p>
+
+        {/* Placeholder image */}
+        <div className="w-48 h-48 mx-auto mb-8 bg-[var(--card-bg)] border border-[var(--card-border)]
+                        rounded-full flex items-center justify-center">
+          <span className="text-6xl">☕</span>
+        </div>
+
+        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg p-6 mb-8">
+          <p className="text-[var(--accent)] font-semibold mb-1">Your Coffee</p>
+          <p className="text-2xl font-bold mb-4">{result.coffee}</p>
+          <p className="text-gray-400 leading-relaxed">{result.description}</p>
+        </div>
+
+        <button
+          onClick={onRestart}
+          className="px-8 py-4 border border-[var(--accent)] text-[var(--accent)] font-semibold
+                     text-lg rounded-lg hover:bg-[var(--accent)] hover:text-black
+                     transition-all duration-200"
+        >
+          Take Quiz Again
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
+  const [quizState, setQuizState] = useState<QuizState>("start");
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [answers, setAnswers] = useState<Personality[]>([]);
+  const [result, setResult] = useState<PersonalityResult | null>(null);
+
+  const handleStart = () => {
+    setQuizState("quiz");
+    setCurrentQuestion(0);
+    setAnswers([]);
+    setResult(null);
+  };
+
+  const handleAnswer = (personality: Personality) => {
+    const newAnswers = [...answers, personality];
+    setAnswers(newAnswers);
+
+    if (currentQuestion < questions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+    } else {
+      const finalResult = calculateResult(newAnswers);
+      setResult(finalResult);
+      setQuizState("result");
+    }
+  };
+
+  const handleRestart = () => {
+    setQuizState("start");
+    setCurrentQuestion(0);
+    setAnswers([]);
+    setResult(null);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen bg-[var(--background)]">
+      {quizState === "start" && <StartScreen onStart={handleStart} />}
+
+      {quizState === "quiz" && (
+        <div className="flex flex-col items-center justify-center min-h-screen px-6 py-12">
+          <ProgressBar current={currentQuestion} total={questions.length} />
+          <QuestionCard
+            question={questions[currentQuestion]}
+            questionIndex={currentQuestion}
+            onAnswer={handleAnswer}
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      )}
+
+      {quizState === "result" && result && (
+        <ResultCard result={result} onRestart={handleRestart} />
+      )}
+    </main>
   );
 }
